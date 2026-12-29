@@ -60,6 +60,7 @@ module "tech-radar_default_branch_protection" {
       "Run Python Tests Lint Checks",
       "Run Python Tests Lockfile Check",
       "Run Python Tests Type Checks",
+      "Schema Validation",
     ],
     local.common_required_status_checks
   )
