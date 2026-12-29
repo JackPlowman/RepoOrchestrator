@@ -61,12 +61,16 @@ module "travel-map_default_branch_protection" {
   required_status_checks = concat([
     "CodeQL Analysis (actions)",
     "CodeQL Analysis (javascript)",
+    "Run Integration Tests (chromium)",
+    "Run Integration Tests (firefox)",
+    "Run Integration Tests (webkit)",
     "Run JavaScript Format Checks",
     "Run JavaScript Lint Checks",
     "Run Python Tests Format Checks",
     "Run Python Tests Lint Checks",
     "Run Python Tests Lockfile Check",
-    "Run Python Tests Type Checks"
+    "Run Python Tests Type Checks",
+    "ZAP Scan",
     ],
     local.common_required_status_checks
   )

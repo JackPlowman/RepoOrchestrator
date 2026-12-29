@@ -59,11 +59,13 @@ module "coding-metrics_default_branch_protection" {
       "CodeQL Analysis (go)",
       "Go Build",
       "Go Dependency Submission",
+      "Go Test",
       "Run Go Dependency Vulnerability Checks",
       "Run Go Format and Lint Checks",
       "Test Action",
+      "Verify Actions Lock",
     ],
-    local.common_required_status_checks
+    [for check in local.common_required_status_checks : check if check != "Pinact Check"]
   )
   required_code_scanning_tools = local.common_code_scanning_tools
 
