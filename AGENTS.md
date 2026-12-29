@@ -1,42 +1,72 @@
-# RepoOrchestrator AI Playbook
+# RepoOrchestrator — AI Agent Instructions
 
-## Big picture
+## Project Overview
 
-- Infrastructure-as-code repo that drives **JackPlowman**'s GitHub org using OpenTofu 1.11.2.
-- Desired state lives in `stack/*.tf`; each file usually maps 1:1 to a managed repository or automation project.
-- The `modules/` folder holds reusable Terraform modules; currently `default-branch-protection` centralises branch protection rules and status checks.
-- GitHub Actions for this repo depend on pinned commits from `JackPlowman/reusable-workflows`; keep references in `.github/workflows/*.yml` aligned with `stack/reusable-workflows.tf`.
+Infrastructure-as-Code repository managing JackPlowman's GitHub repositories, security settings, and branch protection rulesets using **OpenTofu `1.13.13`** and the **`integrations/github` `6.13.0`** provider.
 
-## Repo layout patterns
+## Repository Layout & Patterns
 
-- `stack/terraform.tf` configures the `integrations/github` provider and stores state at `../../RepoOrchestratorState/terraform.tfstate`; assume this folder already exists when running Tofu.
-- `stack/locals.tf` defines shared status checks and scanning tools; most repositories `concat` additional checks on top of these lists.
-- Standard stack file structure:
-  - `resource "github_repository"` with security settings (`secret_scanning`, `web_commit_signoff_required`, etc.).
-  - Optional `template` block pulling from `JackPlowman/repository-template` when new repos should inherit files.
-  - `resource "github_repository_dependabot_security_updates"` toggles Dependabot alerts.
-  - `module "*_default_branch_protection"` applies `modules/default-branch-protection` with repo-specific check lists.
-- `modules/default-branch-protection/rules.tf` dynamically wires required checks (integration ID `15368`) and code-scanning tools; adjust inputs in stack files rather than editing the module.
+- `stack/terraform.tf`: pins OpenTofu `1.13.13` and `integrations/github` `6.13.0`, and stores local state at `../../RepoOrchestratorState/terraform.tfstate` (an external sibling repository; assume it exists locally when running `plan`/`apply`, and never commit state files here).
+- `stack/variables.tf`: defines sensitive `var.GITHUB_TOKEN` for `provider "github"`. Export `TF_VAR_GITHUB_TOKEN` (not bare `GITHUB_TOKEN`) with repo/org admin permissions before running `tofu plan` or `tofu apply`.
+- `stack/locals.tf`: defines `local.common_required_status_checks` (17 shared CI and PR checks) and `local.common_code_scanning_tools` (`CodeQL`, `Trivy`, `gitleaks`, `grype`, `zizmor`).
+- `stack/*.tf`: one file per managed repository, covering both active and archived repositories. Do not delete `.tf` files for archived repos unless intentionally removing them from OpenTofu state.
+- **Standard repository definition** in each `stack/<repo>.tf`:
+  1. `resource "github_repository"`: squash-only merges (`allow_merge_commit = false`, `allow_rebase_merge = false`, `allow_auto_merge = true`, `allow_update_branch = true`, `delete_branch_on_merge = true`), `web_commit_signoff_required = true`, `secret_scanning` and `secret_scanning_push_protection` enabled, and intentional `#checkov:skip=CKV_GIT_1` / `#checkov:skip=CKV2_GIT_1` annotations.
+  2. `resource "github_repository_vulnerability_alerts"`: enabled.
+  3. `resource "github_repository_dependabot_security_updates"`: enabled.
+  4. `module "<repo>_default_branch_protection"`: calls `../modules/default-branch-protection`, concatenating repo-specific status checks onto `local.common_required_status_checks` and passing `local.common_code_scanning_tools`.
+  - Optional: `resource "github_repository_pages"` (for example, `build_type = "workflow"` for GitHub Pages repos) and `template` blocks where relevant.
+- `modules/default-branch-protection/`: reusable module (`rules.tf`, `variables.tf`, `version.tf`) configuring a `github_repository_ruleset` targeting `~DEFAULT_BRANCH` with:
+  - `required_linear_history = true`, `required_signatures = true`, `deletion = true`, `non_fast_forward = true`
+  - `strict_required_status_checks_policy = true`, GitHub Actions `integration_id = 15368`
+  - `dismiss_stale_reviews_on_push = true`, `required_review_thread_resolution = true`, `required_approving_review_count = 0`
+  - Code scanning alert thresholds set to `"all"`
+  - Adjust inputs in `stack/*.tf` rather than adding repo-specific exceptions inside the module.
+- `.tflint.hcl`: TFLint configuration enabling `call_module_type = "all"`, `terraform_required_providers`, `terraform_required_version`, and `terraform_unused_declarations`.
 
-## Automation & workflows
+## Commands & Workflows
 
-- `.github/workflows/code-checks.yml` runs reusable common checks plus CodeQL and an inline Checkov scan; keep secrets named `GITHUB_TOKEN` except `clean-caches.yml` which expects `GH_TOKEN`.
-- `pull-request-tasks.yml` and `sync-labels.yml` rely on the reusable workflows repo—updating workflow versions requires bumping the pinned commit SHA everywhere.
-- `.pre-commit-config.yaml` mirrors CI checks such as Prettier, Zizmor and Actions lockfile coverage. Use `just actions-lock-check` to verify the lockfile against GitHub.
+Run all commands from the repository root using `just` (`Justfile` is the source of truth).
 
-## Working locally
+### OpenTofu & IaC Checks
 
-- `Justfile` is the source of truth for commands; key targets:
-  - `just tofu-init|plan|apply` (use `tofu_parallelism` env var, default 30).
-  - `just tofu-fmt` / `tofu-fmt-check` before commits to satisfy hooks and Checkov.
-  - `just checkov-scan` for full IaC security audit when touching Terraform.
-- Export `GITHUB_TOKEN` with org-level admin (repo + actions + codespaces) before running Tofu; without it provider calls will fail.
-- Run tooling from repo root; hooks assume commands execute there even when Terraform lives under `stack/`.
+```bash
+export TF_VAR_GITHUB_TOKEN="<token-with-repo-admin-access>"
 
-## Implementation tips
+just tofu-init       # cd stack && tofu init
+just tofu-plan       # Uses tofu_parallelism env var (default: 30)
+just tofu-apply      # Uses tofu_parallelism env var (default: 30)
+just tofu-validate   # Validate configuration in stack/
+just tofu-fmt        # Format Terraform/OpenTofu files recursively
+just tofu-fmt-check  # Check Terraform/OpenTofu formatting
+just tflint-init     # Initialize TFLint plugins
+just tflint-check    # Run TFLint against stack/
+just checkov-scan    # Run Checkov Terraform security audit
+```
 
-- When creating a new repo definition, copy an existing stack file and update names, description, and required checks; keep the resource, Dependabot, and module trio together.
-- Shared lists in `locals.tf` keep status checks consistent—only append bespoke checks in the stack file's `concat([...], local.common_required_status_checks)` section.
-- Skip annotations (`#checkov:skip=...`) are intentional to satisfy known GitHub provider limitations—avoid removing unless the upstream issue is solved.
-- Pin new external dependencies (GitHub Actions, CLI tools invoked by `just`) to exact versions to match the org security posture.
-- Keep documentation for new repos in this stack; Terraform comments or accompanying markdown in `docs/` help future contributors.
+### Repo-Wide Checks
+
+```bash
+just prettier-check       # Check formatting across the repo
+just prettier-format      # Format files with Prettier
+just format               # Format Justfile
+just format-check         # Check Justfile formatting
+just editorconfig-check   # Validate .editorconfig compliance
+just gitleaks-detect      # Secret scanning
+just actionlint-check     # GitHub Actions syntax/lint checks
+just zizmor-check         # GitHub Actions security audit (--persona=auditor)
+just prek-check           # Validate .pre-commit-config.yaml
+just actions-lock-check   # Verify .github/workflows/actions.lock
+just install-git-hooks    # Install git hooks via prek
+just update               # Relock actions and update prek hooks
+```
+
+## CI, Workflows & Conventions
+
+- **Self-contained workflows:** Workflows in `.github/workflows/` (`code-checks.yml`, `pull-request-tasks.yml`, `sync-labels.yml`, `clean-caches.yml`, `verify-actions-lock.yml`) are inlined directly in this repository—do not assume external reusable workflows.
+- **Action pinning:** SHA-pin every GitHub Action and Docker image with version comments, and keep `.github/workflows/actions.lock` in sync (`just actions-lock-check`).
+- **Required CI checks:** Repo-specific required checks are `Checkov Scan`, `CodeQL Analysis (actions) / Analyse code`, `TFLint Scan`, and `Tofu Validate`, plus every check in `local.common_required_status_checks`.
+- **New repositories:** Copy an existing `stack/<repo>.tf` file and keep `github_repository`, vulnerability alerts, Dependabot security updates, and the `default-branch-protection` module together. Only append repo-specific checks in `concat([...], local.common_required_status_checks)`.
+- **Checkov skips:** Preserve existing `#checkov:skip=...` annotations that account for upstream GitHub provider limitations unless the underlying issue is resolved.
+- **Version alignment:** When bumping OpenTofu, keep `required_version` in `stack/terraform.tf`, `modules/default-branch-protection/version.tf`, and `tofu_version` in `.github/workflows/code-checks.yml` aligned.
+- **Repository hygiene:** Use LF (`\n`) line endings with a single trailing newline, signed commits, and squash-merge PRs.
