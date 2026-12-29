@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   dependency-review:
-    name: "Common Pull Request Tasks / Dependency Review"
+    name: Dependency Review
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,7 +29,7 @@ jobs:
           comment-summary-in-pr: on-failure
 
   labeller:
-    name: "Common Pull Request Tasks / Label Pull Request"
+    name: Label Pull Request
     runs-on: ubuntu-latest
     permissions:
       contents: read

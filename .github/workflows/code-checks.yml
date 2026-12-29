@@ -46,7 +46,7 @@ jobs:
           category: ".github/workflows/code-checks.yml:codeql-analysis"
 
   check-justfile-format:
-    name: "Common Code Checks / Check Justfile Format"
+    name: Check Justfile Format
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -62,7 +62,7 @@ jobs:
         run: just format-check
 
   check-markdown-links:
-    name: "Common Code Checks / Check Markdown links"
+    name: Check Markdown links
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write # to create PR review comments
@@ -83,7 +83,7 @@ jobs:
           show_stats: true
 
   prek-check:
-    name: "Common Code Checks / Validate Prek Git Hooks Configuration"
+    name: Validate Prek Git Hooks Configuration
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -104,7 +104,7 @@ jobs:
         run: just prek-check
 
   run-actionlint:
-    name: "Common Code Checks / Check GitHub Actions with Actionlint"
+    name: Check GitHub Actions with Actionlint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -118,7 +118,7 @@ jobs:
           args: -color
 
   run-editorconfig-checker:
-    name: "Common Code Checks / Check File Formats with EditorConfig Checker"
+    name: Check File Formats with EditorConfig Checker
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -132,7 +132,7 @@ jobs:
           args: editorconfig-checker -color -format=github-actions
 
   run-gitleaks:
-    name: "Common Code Checks / Check for Secrets with Gitleaks"
+    name: Check for Secrets with Gitleaks
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write # for annotations
@@ -155,7 +155,7 @@ jobs:
           sarif_file: results.sarif
 
   run-grype:
-    name: "Common Code Checks / Check for Vulnerabilities with Grype"
+    name: Check for Vulnerabilities with Grype
     runs-on: ubuntu-latest
     permissions:
       security-events: write # to create secret scanning alerts
@@ -181,7 +181,7 @@ jobs:
           path: "."
 
   run-markdownlint:
-    name: "Common Code Checks / Check Markdown Files with Markdownlint"
+    name: Check Markdown Files with Markdownlint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -199,7 +199,7 @@ jobs:
             **/*.md
 
   run-prek:
-    name: "Common Code Checks / Run Prek pre-commit hook checks"
+    name: Run Prek pre-commit hook checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -217,7 +217,7 @@ jobs:
           prek-version: "0.6.2"
 
   run-prettier:
-    name: "Common Code Checks / Check Code Formatting with Prettier"
+    name: Check Code Formatting with Prettier
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -237,7 +237,7 @@ jobs:
         run: just prettier-check
 
   run-trivy:
-    name: "Common Code Checks / Check Vulnerabilities, Secrets, Misconfigurations, and Licenses with Trivy"
+    name: Check Vulnerabilities, Secrets, Misconfigurations, and Licenses with Trivy
     runs-on: ubuntu-latest
     permissions:
       security-events: write # to create secret scanning alerts
@@ -262,7 +262,7 @@ jobs:
           sarif_file: trivy-results.sarif
 
   run-trufflehog:
-    name: "Common Code Checks / Check for Secrets with TruffleHog"
+    name: Check for Secrets with TruffleHog
     runs-on: ubuntu-latest
     permissions:
       security-events: write # to create secret scanning alerts
@@ -278,7 +278,7 @@ jobs:
           extra_args: --results=verified,unknown
 
   run-yamllint:
-    name: "Common Code Checks / Check YAML Files with Yamllint"
+    name: Check YAML Files with Yamllint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -297,7 +297,7 @@ jobs:
           GITHUB_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }} # zizmor: ignore[secrets-outside-env]
 
   run-zizmor:
-    name: "Common Code Checks / Check GitHub Actions with zizmor"
+    name: Check GitHub Actions with zizmor
     runs-on: ubuntu-latest
     permissions:
       actions: read # to read actions
