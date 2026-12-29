@@ -59,8 +59,8 @@ module "travel-map_default_branch_protection" {
 
   repository_name = github_repository.travel-map.name
   required_status_checks = concat([
-    "CodeQL Analysis (actions) / Analyse code",
-    "CodeQL Analysis (javascript) / Analyse code",
+    "CodeQL Analysis (actions)",
+    "CodeQL Analysis (javascript)",
     "Run JavaScript Format Checks",
     "Run JavaScript Lint Checks",
     "Run Python Tests Format Checks",

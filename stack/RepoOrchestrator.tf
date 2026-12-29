@@ -45,7 +45,7 @@ module "RepoOrchestrator_default_branch_protection" {
   required_status_checks = concat(
     [
       "Checkov Scan",
-      "CodeQL Analysis (actions) / Analyse code",
+      "CodeQL Analysis (actions)",
       "TFLint Scan",
       "Tofu Validate",
     ],

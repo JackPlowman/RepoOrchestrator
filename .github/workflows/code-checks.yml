@@ -20,7 +20,7 @@ env:
 
 jobs:
   codeql-analysis:
-    name: CodeQL Analysis (${{ matrix.language }}) / Analyse code
+    name: CodeQL Analysis (${{ matrix.language }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
