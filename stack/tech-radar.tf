@@ -54,8 +54,8 @@ module "tech-radar_default_branch_protection" {
   repository_name = github_repository.tech-radar.name
   required_status_checks = concat(
     [
-      "CodeQL Analysis (actions) / Analyse code",
-      "CodeQL Analysis (python) / Analyse code",
+      "CodeQL Analysis (actions)",
+      "CodeQL Analysis (python)",
       "Run Python Tests Format Checks",
       "Run Python Tests Lint Checks",
       "Run Python Tests Lockfile Check",

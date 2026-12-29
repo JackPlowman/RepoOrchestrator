@@ -43,7 +43,7 @@ module "development-environment_default_branch_protection" {
 
   repository_name = github_repository.development-environment.name
   required_status_checks = concat(
-    ["CodeQL Analysis (actions) / Analyse code"],
+    ["CodeQL Analysis (actions)"],
     local.common_required_status_checks
   )
   required_code_scanning_tools = local.common_code_scanning_tools
